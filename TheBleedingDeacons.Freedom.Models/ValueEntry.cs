@@ -3,7 +3,7 @@
 namespace TheBleedingDeacons.Freedom.Models;
 
 /// <summary>
-/// One served value: plain in <see cref="Value"/>, or sealed in <see cref="K"/> and <see cref="P"/>.
+/// One served value: plain in <see cref="Value"/>, or sealed in <see cref="V"/>, <see cref="C"/> and <see cref="P"/>.
 /// </summary>
 public sealed class ValueEntry
 {
@@ -19,8 +19,11 @@ public sealed class ValueEntry
 	/// <summary>Gets the plain value. Null for a secret.</summary>
 	public string? Value { get; init; }
 
-	/// <summary>Gets the content key, RSA-OAEP-SHA1 to this tablet, base64. Secrets only.</summary>
-	public string? K { get; init; }
+	/// <summary>Gets the envelope's version. Secrets only.</summary>
+	public int? V { get; init; }
+
+	/// <summary>Gets the X-Wing ciphertext, base64. Secrets only.</summary>
+	public string? C { get; init; }
 
 	/// <summary>Gets the sealed payload — nonce(12), tag(16), ciphertext — base64. Secrets only.</summary>
 	public string? P { get; init; }

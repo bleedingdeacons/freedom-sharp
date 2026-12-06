@@ -49,8 +49,9 @@ versions, fetching only what changed.
   (Link's) in place of a browser sign-in.
 - **Token.** The bearer credential a device holds. `frt_` + 64 hex. The
   server keeps only its HMAC.
-- **Keypair.** The device's RSA-2048 pair. The public half goes to the
-  server at enrolment; every secret is sealed to it.
+- **Keypair.** The device's X-Wing pair (ML-KEM-768 with X25519), which a
+  quantum computer cannot undo. The public half goes to the server at
+  enrolment; every secret is sealed to it.
 - **Key.** A configuration key: `smtp.host`. Lower case, dotted by
   convention.
 - **Value.** A string. Always encrypted at rest.
@@ -105,8 +106,7 @@ versions, fetching only what changed.
 - **A failed read is a 500, never an empty manifest.** An empty one tells
   every device to delete everything.
 - **Secrets are sealed one per value, with the key and version inside the
-  seal**, in Fellowship's envelope unchanged: OAEP-SHA-1, because PHP has
-  nothing else.
+  seal**, in Principle's envelope, which Link and Monitor use too.
 - **Signing in again is the only way to replace a key.** A new key always
   needs a fresh Google proof, so a stolen token alone yields only plain
   values.

@@ -263,7 +263,7 @@ public sealed class FreedomApiTests
 	{
 		var verifier = TheBleedingDeacons.Freedom.Client.Crypto.Pkce.NewVerifier();
 		await api.StartSignInAsync("register", new Uri("org.example.register.freedom://auth"), TheBleedingDeacons.Freedom.Client.Crypto.Pkce.ChallengeFor(verifier), "google", Ct);
-		var enrolled = await api.ExchangeAsync("register", FakeFreedomServer.Code, verifier, new("9774d56d682e549c", "android", "t", "m", "1"), TheBleedingDeacons.Freedom.Client.Crypto.TabletKeyPair.Generate().PublicKey, Ct);
+		var enrolled = await api.ExchangeAsync("register", FakeFreedomServer.Code, verifier, new("9774d56d682e549c", "android", "t", "m", "1"), TheBleedingDeacons.Principle.Keys.DeviceKeys.Generate().KemPublicKey, Ct);
 
 		return enrolled.Data!.Token;
 	}

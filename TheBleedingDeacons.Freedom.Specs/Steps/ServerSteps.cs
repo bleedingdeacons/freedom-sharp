@@ -3,9 +3,9 @@
 using System.Globalization;
 using System.Net;
 using Reqnroll;
-using TheBleedingDeacons.Freedom.Client.Crypto;
 using TheBleedingDeacons.Freedom.Specs.Support;
 using TheBleedingDeacons.Freedom.Tests.Support;
+using TheBleedingDeacons.Principle.Keys;
 
 namespace TheBleedingDeacons.Freedom.Specs.Steps;
 
@@ -67,7 +67,7 @@ public sealed class ServerSteps(World world)
 	public void Disabled() => world.Server.Disabled = true;
 
 	[Given(@"^secrets are now sealed to a key this device does not hold$")]
-	public void WrongKey() => world.Server.SealTo = TabletKeyPair.Generate().PublicKey;
+	public void WrongKey() => world.Server.SealTo = DeviceKeys.Generate().KemPublicKey;
 
 	[Given(@"^secrets are sealed to the device's own key again$")]
 	public void RightKey() => world.Server.SealTo = null;

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TheBleedingDeacons.Freedom.Client.Abstractions;
 using TheBleedingDeacons.Freedom.Client.Crypto;
 using TheBleedingDeacons.Freedom.Models;
+using TheBleedingDeacons.Principle.Keys;
 
 namespace TheBleedingDeacons.Freedom.Client;
 
@@ -123,7 +124,7 @@ public sealed class FreedomClient : IDisposable
 	/// Sign this device in, then sync. With no proof, a browser sign-in.
 	/// </summary>
 	/// <remarks>
-	/// A fresh keypair is made for every sign-in, and a sign-in is the only way
+	/// Fresh keys are made for every sign-in, and a sign-in is the only way
 	/// to replace one — so a device that reports a key fault is cured by this.
 	/// Stored values are kept across a sign-in; the sync that follows fetches
 	/// whatever changed.
@@ -246,8 +247,8 @@ public sealed class FreedomClient : IDisposable
 			return new EnrolmentResult(EnrolmentStatus.Refused, error, BrowserRefusal(error), null);
 		}
 
-		var keys = TabletKeyPair.Generate();
-		var exchanged = await api.ExchangeAsync(_options.Application, browser.Code, verifier, device, keys.PublicKey, cancellationToken).ConfigureAwait(false);
+		var keys = DeviceKeys.Generate();
+		var exchanged = await api.ExchangeAsync(_options.Application, browser.Code, verifier, device, keys.KemPublicKey, cancellationToken).ConfigureAwait(false);
 
 		return await CompleteAsync(exchanged, keys, cancellationToken).ConfigureAwait(false);
 	}
@@ -255,21 +256,21 @@ public sealed class FreedomClient : IDisposable
 	private async Task<EnrolmentResult> HandOverAsync(FreedomApi api, string sessionToken, CancellationToken cancellationToken)
 	{
 		var device = _device is null ? null : await _device.GetAsync(cancellationToken).ConfigureAwait(false);
-		var keys = TabletKeyPair.Generate();
+		var keys = DeviceKeys.Generate();
 
-		var handedOver = await api.HandOverSessionAsync(sessionToken, _options.Application, keys.PublicKey, device, cancellationToken).ConfigureAwait(false);
+		var handedOver = await api.HandOverSessionAsync(sessionToken, _options.Application, keys.KemPublicKey, device, cancellationToken).ConfigureAwait(false);
 
 		return await CompleteAsync(handedOver, keys, cancellationToken).ConfigureAwait(false);
 	}
 
-	private async Task<EnrolmentResult> CompleteAsync(ApiResponse<Enrolment> response, TabletKeyPair keys, CancellationToken cancellationToken)
+	private async Task<EnrolmentResult> CompleteAsync(ApiResponse<Enrolment> response, DeviceKeys keys, CancellationToken cancellationToken)
 	{
 		if (!response.Success || response.Data is null || string.IsNullOrEmpty(response.Data.Token))
 		{
 			return Failure(response);
 		}
 
-		await _credentials.SaveAsync(new TabletCredentials(response.Data.Token, response.Data.Tablet.Id, keys.PrivateKeyPem), cancellationToken).ConfigureAwait(false);
+		await _credentials.SaveAsync(new TabletCredentials(response.Data.Token, response.Data.Tablet.Id, keys.Export()), cancellationToken).ConfigureAwait(false);
 
 		var reattached = response.Data.Tablet.Reattached;
 		_logger.LogInformation("Freedom: signed in as tablet {Tablet} ({How})", response.Data.Tablet.Id, reattached ? "re-attached" : "new");
@@ -475,9 +476,7 @@ public sealed class FreedomClient : IDisposable
 			return entry.Value;
 		}
 
-		return entry.K is null || entry.P is null
-			? null
-			: EnvelopeOpener.Open(entry.Key, entry.Version, entry.K, entry.P, credentials.PrivateKeyPem);
+		return DeviceKeys.Import(credentials.Keys) is { } keys ? SecretOpener.Open(entry, keys) : null;
 	}
 
 	private static EnrolmentResult Failure<T>(ApiResponse<T> response)

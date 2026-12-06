@@ -10,6 +10,17 @@ on:
 # and release.yml publishes with PACKAGES_TOKEN rather than GITHUB_TOKEN.
 permissions:
   contents: read
+  # Principle comes from GitHub Packages, which wants a token even for a
+  # public package.
+  packages: read
+
+# The token nuget.config expands at restore. PACKAGES_READ_TOKEN, a classic
+# PAT with read:packages, if the repository has one; otherwise the workflow's
+# own token, which can read a package only once that package has granted
+# this repository access (package settings, "Manage Actions access").
+# Link's CI does the same.
+env:
+  GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
 
 jobs:
   build-and-test:

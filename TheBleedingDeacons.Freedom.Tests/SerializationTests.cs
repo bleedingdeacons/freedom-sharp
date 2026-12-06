@@ -4,6 +4,7 @@ using TheBleedingDeacons.Freedom.Client;
 using TheBleedingDeacons.Freedom.Client.Abstractions;
 using TheBleedingDeacons.Freedom.Client.Serialization;
 using TheBleedingDeacons.Freedom.Models;
+using TheBleedingDeacons.Principle.Keys;
 
 namespace TheBleedingDeacons.Freedom.Tests;
 
@@ -61,9 +62,18 @@ public sealed class SerializationTests
 	[Fact]
 	public void CredentialsSurviveARoundTrip()
 	{
-		var back = FreedomStateJson.DeserializeCredentials(FreedomStateJson.Serialize(new TabletCredentials("frt_x", 12, "PEM")));
+		var credentials = new TabletCredentials("frt_x", 12, DeviceKeys.Generate().Export());
 
-		Assert.Equal(new TabletCredentials("frt_x", 12, "PEM"), back);
+		Assert.Equal(credentials, FreedomStateJson.DeserializeCredentials(FreedomStateJson.Serialize(credentials)));
+	}
+
+	[Theory]
+	[InlineData("""{"Token":"frt_x","TabletId":12,"PrivateKeyPem":"-----BEGIN PRIVATE KEY-----"}""")]
+	[InlineData("""{"Token":"frt_x","TabletId":12,"Keys":"not keys"}""")]
+	public void CredentialsWithoutUsableKeysReadAsNotSignedIn(string json)
+	{
+		// The first is what 0.2.x saved.
+		Assert.Null(FreedomStateJson.DeserializeCredentials(json));
 	}
 
 	[Theory]

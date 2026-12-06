@@ -33,10 +33,11 @@ public sealed class WireTests
 		var values = Read<ValuesResponse>("values.json");
 
 		Assert.Equal("mail.example.org", values.Values[0].Value);
-		Assert.Null(values.Values[0].K);
+		Assert.Null(values.Values[0].C);
 		Assert.True(values.Values[1].Secret);
 		Assert.Null(values.Values[1].Value);
-		Assert.NotNull(values.Values[1].K);
+		Assert.Equal(1, values.Values[1].V);
+		Assert.NotNull(values.Values[1].C);
 		Assert.NotNull(values.Values[1].P);
 		Assert.Equal(["nothing.here"], values.Missing);
 		Assert.Empty(values.Unreadable);
