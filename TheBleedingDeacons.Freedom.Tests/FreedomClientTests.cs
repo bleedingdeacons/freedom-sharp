@@ -29,7 +29,8 @@ public sealed class FreedomClientTests : IDisposable
 		Assert.True(result.Succeeded);
 		var credentials = await _h.Credentials.LoadAsync(default);
 		Assert.Equal(_h.Server.Token, credentials!.Token);
-		Assert.Contains("PRIVATE KEY", credentials.PrivateKeyPem, StringComparison.Ordinal);
+		Assert.Equal(_h.Server.PublicKey, TheBleedingDeacons.Principle.Keys.DeviceKeys.Import(credentials.Keys)!.KemPublicKey);
+		Assert.DoesNotContain(credentials.Keys, credentials.ToString(), StringComparison.Ordinal);
 		Assert.Equal(SyncStatus.Updated, result.Sync!.Status);
 		Assert.Equal("mail.example.org", _h.Client.Get("smtp.host"));
 	}
@@ -208,7 +209,7 @@ public sealed class FreedomClientTests : IDisposable
 		_h.Server.Set("smtp.password", "old", secret: true);
 		await _h.SignInAsync();
 		var current = (await _h.Store.LoadAsync(default)).Etag;
-		_h.Server.SealTo = Client.Crypto.TabletKeyPair.Generate().PublicKey;
+		_h.Server.SealTo = TheBleedingDeacons.Principle.Keys.DeviceKeys.Generate().KemPublicKey;
 		_h.Server.Set("smtp.password", "new", secret: true);
 
 		var result = await _h.StartAsync();
@@ -329,7 +330,7 @@ public sealed class FreedomClientTests : IDisposable
 		_h.Server.Set("b", "1", secret: true);
 		await _h.SignInAsync();
 		_h.Server.Set("a", "2");
-		_h.Server.SealTo = Client.Crypto.TabletKeyPair.Generate().PublicKey;
+		_h.Server.SealTo = TheBleedingDeacons.Principle.Keys.DeviceKeys.Generate().KemPublicKey;
 		_h.Server.Set("b", "2", secret: true);
 
 		var result = await _h.StartAsync();

@@ -3,6 +3,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TheBleedingDeacons.Freedom.Client.Abstractions;
+using TheBleedingDeacons.Principle.Keys;
 
 namespace TheBleedingDeacons.Freedom.Client.Serialization;
 
@@ -56,7 +57,11 @@ public static class FreedomStateJson
 		return JsonSerializer.Serialize(credentials, FreedomStateJsonContext.Default.TabletCredentials);
 	}
 
-	/// <summary>Credentials from JSON; null for null, empty or unreadable text, which reads as "not signed in".</summary>
+	/// <summary>
+	/// Credentials from JSON; null for null, empty or unreadable text, which
+	/// reads as "not signed in". So do credentials without usable keys, which is
+	/// what those saved before 0.3.0 are: the server refuses the RSA key they hold.
+	/// </summary>
 	public static TabletCredentials? DeserializeCredentials(string? json)
 	{
 		if (string.IsNullOrEmpty(json))
@@ -66,7 +71,9 @@ public static class FreedomStateJson
 
 		try
 		{
-			return JsonSerializer.Deserialize(json, FreedomStateJsonContext.Default.TabletCredentials);
+			var credentials = JsonSerializer.Deserialize(json, FreedomStateJsonContext.Default.TabletCredentials);
+
+			return DeviceKeys.Import(credentials?.Keys) is null ? null : credentials;
 		}
 		catch (JsonException)
 		{

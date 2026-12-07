@@ -3,13 +3,13 @@
 namespace TheBleedingDeacons.Freedom.Client.Abstractions;
 
 /// <summary>
-/// What a signed-in device keeps: its token and its private key.
+/// What a signed-in device keeps: its token and its private keys.
 /// </summary>
 /// <param name="Token">The bearer token.</param>
 /// <param name="TabletId">The server's id for this device.</param>
-/// <param name="PrivateKeyPem">The private key every secret is sealed to, PKCS#8 PEM.</param>
-public sealed record TabletCredentials(string Token, long TabletId, string PrivateKeyPem)
+/// <param name="Keys">The private keys every secret is sealed to, as Principle's <c>DeviceKeys.Export()</c> writes them.</param>
+public sealed record TabletCredentials(string Token, long TabletId, string Keys)
 {
-	/// <summary>Hides the token and the key from logs and debugger displays.</summary>
+	/// <summary>Hides the token and the keys from logs and debugger displays.</summary>
 	public override string ToString() => $"TabletCredentials {{ TabletId = {TabletId} }}";
 }

@@ -4,8 +4,8 @@ Feature: Secrets
   So that a logged response or a proxy in the middle does not give them away
 
   A secret value is sealed per value, on every fetch, to the public key
-  the device sent when it signed in: a fresh AES-256-GCM key, wrapped with
-  RSA-OAEP to the device. The private half never leaves the device.
+  the device sent when it signed in, in Principle's envelope: X-Wing, then
+  AES-256-GCM. The private half never leaves the device.
 
   Rule: A secret opens only with this device's key
 

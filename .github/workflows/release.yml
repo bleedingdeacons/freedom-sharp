@@ -17,7 +17,15 @@ on:
 # no PACKAGES_TOKEN secret — integrity-sharp's arrangement predates this.
 permissions:
   contents: write   # the GitHub Release
-  packages: write   # the NuGet push
+  packages: write   # the NuGet push, and restoring Principle
+
+# The token nuget.config expands at restore. PACKAGES_READ_TOKEN, a classic
+# PAT with read:packages, if the repository has one; otherwise the workflow's
+# own token, which can read a package only once that package has granted
+# this repository access (package settings, "Manage Actions access").
+# Link's CI does the same.
+env:
+  GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
 
 jobs:
   release:

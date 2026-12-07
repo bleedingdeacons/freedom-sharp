@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TheBleedingDeacons.Freedom.Client.Crypto;
+using TheBleedingDeacons.Principle;
 
 namespace TheBleedingDeacons.Freedom.Tests.Support;
 
@@ -186,7 +187,13 @@ public sealed class FakeFreedomServer : HttpMessageHandler
 			return Error(HttpStatusCode.Forbidden, Refusal, "This account may not use this application.");
 		}
 
-		PublicKey = body["public_key"]!.GetValue<string>();
+		var publicKey = body["public_key"]?.GetValue<string>();
+		if (!XWingPublicKey.TryParse(publicKey, out _))
+		{
+			return Error(HttpStatusCode.BadRequest, "freedom_bad_public_key", "The public key is missing, or is not an X-Wing one. The app may need updating.");
+		}
+
+		PublicKey = publicKey;
 		Token = "frt_" + (++_tokens).ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(64, '0');
 		Revoked = false;
 
@@ -263,8 +270,8 @@ public sealed class FakeFreedomServer : HttpMessageHandler
 				continue;
 			}
 
-			var (k, p) = Sealing.Seal(key, stored.Version, stored.Value, SealTo ?? PublicKey!);
-			values.Add(new { key, version = stored.Version, secret = true, k, p });
+			var entry = Sealing.Seal(key, stored.Version, stored.Value, SealTo ?? PublicKey!);
+			values.Add(new { key, version = stored.Version, secret = true, v = entry.V, c = entry.C, p = entry.P });
 		}
 
 		return Json(HttpStatusCode.OK, new { values, missing, unreadable = Array.Empty<string>() });

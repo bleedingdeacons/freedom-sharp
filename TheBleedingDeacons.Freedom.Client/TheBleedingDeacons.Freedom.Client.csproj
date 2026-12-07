@@ -12,7 +12,7 @@
 
     <!-- Package Info -->
     <PackageId>Freedom.Client</PackageId>
-    <Version>0.2.1</Version>
+    <Version>0.3.0</Version>
     <Authors>The Bleeding Deacons</Authors>
     <Company>The Bleeding Deacons</Company>
     <Product>Freedom Client</Product>
@@ -42,6 +42,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Principle" Version="1.0.0" />
   </ItemGroup>
 
   <ItemGroup>

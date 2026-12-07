@@ -73,8 +73,9 @@ new FreedomOptions
 
 ## Using it on its own
 
-freedom-sharp does not depend on Link, Fellowship's client, or any other
-package of this suite. A MAUI app needs:
+freedom-sharp does not depend on Link or Fellowship's client. Of this
+suite's packages it uses only Principle, which NuGet brings in with it. A
+MAUI app needs:
 
 ```csharp
 // MauiProgram.cs
@@ -115,7 +116,7 @@ anything the app registered first:
 Freedom.Client itself is plain `net10.0` and runs anywhere.
 [`example/Freedom-cli`](example/Freedom-cli) is a console app that signs in
 through a loopback listener and keeps its state in a file. It references
-nothing of this suite's but the client; CI builds it to prove that.
+nothing of this suite's but the client and what it brings; CI builds it to prove that.
 
 ## The three places the callback is written
 
@@ -132,7 +133,7 @@ Fellowship sends the browser on to the app.
 
 ## Signing a device in
 
-1. `EnrolAsync()` makes a fresh RSA-2048 keypair and a PKCE verifier.
+1. `EnrolAsync()` makes fresh X-Wing keys and a PKCE verifier.
 2. It asks the site to start a sign-in, sending only the verifier's
    SHA-256.
 3. It opens the browser. The user signs in with Google.
@@ -321,20 +322,20 @@ deliberately.
 | --- | --- |
 | On the site | Encrypted at rest (AES-256-GCM, key derived from the site's auth salt). The site can read them. |
 | On the wire | HTTPS only. |
-| A secret value | Sealed per value, per fetch, to this device's RSA-2048 public key, in **Fellowship's envelope**: a fresh AES-256-GCM content key, gzip underneath, the key wrapped with RSA-OAEP. `k` is the wrapped key; `p` is nonce(12) \| tag(16) \| ciphertext; both base64. The key and version are inside the seal. |
+| A secret value | Sealed per value, per fetch, to this device's X-Wing public key, in **Principle's envelope**. `v` is the envelope's version, 1; `c` is the X-Wing ciphertext; `p` is nonce(12) \| tag(16) \| AES-256-GCM of the gzipped JSON; both base64. The key and version are inside the seal. |
 | On the device | In the `IFreedomStore`: on MAUI, `SecureStorage` (Android Keystore-backed encrypted preferences). |
 
-**OAEP is SHA-1, deliberately.** PHP's `OPENSSL_PKCS1_OAEP_PADDING`
-offers nothing else. OAEP relies on preimage resistance, which SHA-1
-still has. Changing `EnvelopeOpener` to `OaepSHA256` gives values that
-arrive and silently will not open, and `EnvelopeOpenerTests.OaepMustBeSha1`
-fails if anybody tries.
+**The envelope is [Principle](https://github.com/bleedingdeacons/principle)'s**,
+shared with Link and Monitor. Its key exchange is X-Wing, ML-KEM-768 with
+X25519, so a secret recorded today cannot be opened by a quantum computer
+later. Principle's test vectors hold the PHP and C# sides together.
 
-**Each side's test does the other side's job.**
-`TheBleedingDeacons.Freedom.Tests/Support/Sealing.cs` seals the way the
-plugin does, and the plugin's `ConfigApiTest` opens the way
-`EnvelopeOpener` does. The three JSON fixtures under `Fixtures/` are
-committed identically in the plugin's `tests/fixtures`, and each side's
+**A device that signed in under 0.2.x has to sign in again.** It holds an
+RSA key, which the plugin no longer seals to, so its stored credentials read
+as "not signed in". Its stored values are kept.
+
+**The three JSON fixtures** under `TheBleedingDeacons.Freedom.Tests/Fixtures`
+are committed identically in the plugin's `tests/fixtures`, and each side's
 tests read them.
 
 **The private key is not in the hardware keystore.** It is generated in
@@ -365,7 +366,7 @@ Everything is under `{BaseUrl}/wp-json/freedom/v1/`.
 | `POST auth/exchange` | `{application, code, code_verifier, device_id, public_key, label, platform, model, app_version}` | `201`/`200` `{token, tablet:{id, label, created_at, reattached}, application:{slug, name}}` |
 | `POST auth/session` | Bearer the existing session; `{application, public_key, label?, platform?, model?, app_version?}` | the same |
 | `GET config/manifest` | Bearer; `If-None-Match` | `{application, tablet, etag, checked_at, keys:[{key, version, secret}]}`, or `304` |
-| `POST config/values` | Bearer; `{keys:[…≤100]}` | `{values:[{key, version, secret:false, value} \| {key, version, secret:true, k, p}], missing, unreadable}` |
+| `POST config/values` | Bearer; `{keys:[…≤100]}` | `{values:[{key, version, secret:false, value} \| {key, version, secret:true, v, c, p}], missing, unreadable}` |
 | `POST tablet/key-fault` | Bearer | `{recorded:true}` |
 | `DELETE tablet` | Bearer | `{revoked:true}` |
 
@@ -391,9 +392,8 @@ rather than copying it.
 
 ## What is not done
 
-- **Keys in the hardware keystore.** Android Keystore RSA with
-  OAEP-SHA-1, behind `IFreedomCredentialStore`, is the next step. It is
-  the same gap Link has.
+- **Keys in the hardware keystore.** Android Keystore has no X-Wing, so the
+  keys are kept in secure storage, as Link's are.
 - **A device identity on iOS and Windows.** There is no `ANDROID_ID` on
   either, and WebAuthenticator does not work in an unpackaged Windows app.
   From 0.2.0 the package has a build for those heads, with the stores and
@@ -434,7 +434,9 @@ Releases are integrity-sharp's:
 
 To install, add the GitHub Packages feed to `nuget.config` with a token
 that has `read:packages`, then reference `Freedom.Client.Maui` (it brings
-`Freedom.Client`).
+`Freedom.Client` and `Principle`). If that `nuget.config` maps packages to
+sources, map both `Freedom.*` and `Principle` to the feed. Building this
+repository needs the token too, as `GITHUB_PACKAGES_TOKEN`.
 
 ## License
 

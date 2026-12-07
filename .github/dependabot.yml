@@ -17,6 +17,13 @@
 
 version: 2
 
+registries:
+  bleedingdeacons:
+    type: nuget-feed
+    url: https://nuget.pkg.github.com/bleedingdeacons/index.json
+    username: bleedingdeacons
+    password: ${{secrets.PACKAGES_READ_TOKEN}}
+
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -39,6 +46,8 @@ updates:
 
   - package-ecosystem: "nuget"
     directory: "/"
+    registries:
+      - bleedingdeacons
     schedule:
       interval: "monthly"
     cooldown:
